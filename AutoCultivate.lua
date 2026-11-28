@@ -37,13 +37,18 @@ local function hasHerbalism()
     return isHerbalism(p1) or isHerbalism(p2)
 end
 
--- Off cooldown (the GCD counts as ready). A secret answer counts as not ready, so we never take the click blindly.
-local function ready()
-    if not C_SpellBook.IsSpellKnown(SPELL_ID) then return false end
+-- Seconds until Cultivation is ready: 0 when ready (the GCD counts as ready), nil when unknown (not known, or the
+-- answer is secret), which counts as not ready, so we never take the click blindly.
+local function cooldownLeft()
+    if not C_SpellBook.IsSpellKnown(SPELL_ID) then return nil end
     local cd = C_Spell.GetSpellCooldown(SPELL_ID)
-    if not cd or issecretvalue(cd.isActive) or issecretvalue(cd.isOnGCD) then return false end
-    return not cd.isActive or cd.isOnGCD == true
+    if not cd or issecretvalue(cd.isActive) or issecretvalue(cd.isOnGCD) then return nil end
+    if not cd.isActive or cd.isOnGCD == true then return 0 end
+    if issecretvalue(cd.startTime) or issecretvalue(cd.duration) then return nil end
+    return math.max(cd.startTime + cd.duration - GetTime(), 0)
 end
+
+local function ready() return cooldownLeft() == 0 end
 
 -- A world tooltip (anchored to UIParent) with a line naming Herbalism: "Herbalism" or "Requires Herbalism (N)".
 local function tooltipIsHerb()
@@ -91,11 +96,28 @@ button:SetScript("PostClick", function(self, _, down)
     end
 end)
 
-local function enter() hovering = true; update() end
+-- One status line per tooltip show; cleared with the tooltip, so the OnShow and Object hooks don't both add it.
+local annotated = false
+local function annotate()
+    if annotated or not tooltipIsHerb() then return end
+    local left = cooldownLeft()
+    if not left then return end
+    annotated = true
+    local name = C_Spell.GetSpellName(SPELL_ID)
+    if left == 0 then
+        GameTooltip:AddLine(name .. ": Ready", 0.25, 1, 0.25)
+    else
+        GameTooltip:AddLine(string.format("%s: %d:%02d", name, left / 60, left % 60), 1, 0.25, 0.25)
+    end
+    GameTooltip:Show() -- resize to fit the new line (already shown, so OnShow does not fire again)
+end
+
+local function enter() hovering = true; annotate(); update() end
 local function leave() hovering = false; update() end
 
 GameTooltip:HookScript("OnShow", enter)
 GameTooltip:HookScript("OnHide", leave)
+GameTooltip:HookScript("OnTooltipCleared", function() annotated = false end)
 hooksecurefunc(GameTooltip, "FadeOut", leave) -- the mouse left: the tooltip lingers while fading, the binding must not
 TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Object, function(tooltip)
     if tooltip == GameTooltip then enter() end
