@@ -1,5 +1,6 @@
 -- AutoCultivate: while a herb node's tooltip is up and Cultivation is off cooldown, right-click (shift+right-click when
--- you have Herbalism) casts Cultivation. The click is yours; the addon only rebinds the button, like fishing addons do.
+-- you have Herbalism) casts Cultivation on release. Holding the button still turns the camera. The click is yours; the
+-- addon only rebinds the button, like fishing addons do.
 
 local SPELL_ID = 20552 -- Cultivation
 local HERBALISM = 182  -- Herbalism skill line
@@ -8,6 +9,20 @@ local frame = CreateFrame("Frame")
 local bound -- the key currently overridden, or nil
 local debug = false
 local hovering = false -- the tooltip is live for what is under the mouse (false once it starts fading)
+local held = false     -- the bound button is down: keep the binding until it comes back up
+local pressedAt = 0
+local HOLD = 0.3 -- shortcut: a press held this long is a camera drag, not a click; tune if clicks feel missed or eager
+
+-- Casts on release (useOnKeyDown false); "type" is set only for a short press, so a drag casts nothing.
+-- Configured on the first bind, which is always out of combat (a /reload in combat must not touch it).
+local button = CreateFrame("Button", "AutoCultivateButton", UIParent, "SecureActionButtonTemplate")
+local configured = false
+local function configure()
+    button:RegisterForClicks("AnyDown", "AnyUp")
+    button:SetAttribute("useOnKeyDown", false)
+    button:SetAttribute("spell", SPELL_ID)
+    configured = true
+end
 
 local function log(...)
     if debug then print("|cff7fd47fAutoCultivate|r", ...) end
@@ -44,17 +59,37 @@ local function tooltipIsHerb()
 end
 
 local function update()
-    if InCombatLockdown() then return end
+    if InCombatLockdown() or held then return end
     local key = nil
     if tooltipIsHerb() and ready() then
         key = hasHerbalism() and "SHIFT-BUTTON2" or "BUTTON2"
     end
     if key == bound then return end
     ClearOverrideBindings(frame)
-    if key then SetOverrideBindingSpell(frame, true, key, C_Spell.GetSpellName(SPELL_ID)) end
+    if key and not configured then configure() end
+    if key then SetOverrideBindingClick(frame, true, key, "AutoCultivateButton") end
     bound = key
     log(key and ("bound " .. key) or "cleared")
 end
+
+-- The press starts the camera turn the override took away (right-drag is mouselook); the release stops it.
+button:SetScript("PreClick", function(self, _, down)
+    if down then
+        held, pressedAt = true, GetTime()
+        if not InCombatLockdown() then self:SetAttribute("type", nil) end
+        MouselookStart()
+    else
+        held = false
+        MouselookStop()
+        if GetTime() - pressedAt < HOLD and not InCombatLockdown() then self:SetAttribute("type", "spell") end
+    end
+end)
+button:SetScript("PostClick", function(self, _, down)
+    if not down and not InCombatLockdown() then
+        self:SetAttribute("type", nil)
+        update() -- the tooltip hid while the cursor was captured, so this usually clears the binding
+    end
+end)
 
 local function enter() hovering = true; update() end
 local function leave() hovering = false; update() end
@@ -75,6 +110,7 @@ frame:SetScript("OnEvent", function(_, event, isDefault)
         if not issecretvalue(isDefault) and isDefault == true then leave() end
     elseif event == "PLAYER_REGEN_DISABLED" then
         -- Last moment before lockdown: drop the override so combat right-clicks stay normal.
+        if held then held = false; MouselookStop() end
         ClearOverrideBindings(frame)
         bound = nil
     else
