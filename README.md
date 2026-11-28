@@ -2,14 +2,16 @@
 
 For WoW Forever Tauren: right-click a herb to cast **Cultivation** (spell 20552) while it is off cooldown.
 
-- Without Herbalism: right-click a herb casts Cultivation.
-- With Herbalism: **shift**+right-click casts Cultivation; a plain right-click still gathers.
+- **Shift**+right-click a herb casts Cultivation; a plain right-click still gathers. In Options you can make it a
+  plain right-click instead, or the automatic choice (right-click without Herbalism, shift+right-click with it).
+- Options > AddOns > AutoCultivate > Herbs: tick the herbs Cultivation is cast on (all by default), with
+  Select all / Deselect all.
 - Cultivation casts on release of a short click. Holding the button still turns the camera.
 - Herb tooltips show "Cultivation: Ready" or the time left on its cooldown.
 - The button is rebound only while the mouse is on a herb, Cultivation is ready, and you are out of combat.
   The click is always yours: nothing is cast without it.
 
-`/autocultivate` toggles debug messages and prints the current state.
+`/autocultivate` opens the settings; `/autocultivate debug` toggles debug messages and prints the current state.
 
 ## Install
 

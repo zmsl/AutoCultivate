@@ -5,7 +5,7 @@ zip=${1:?usage: check_package.sh <zip>}
 list=$(unzip -Z1 "$zip")
 fail=0
 need() { grep -qx "$1" <<<"$list" || { echo "missing: $1"; fail=1; }; }
-for f in AutoCultivate.toc AutoCultivate.lua; do need "AutoCultivate/$f"; done
+for f in AutoCultivate.toc AutoCultivate.lua Options.lua; do need "AutoCultivate/$f"; done
 for bad in '/spec/' '/docs/' '/tests/' '/tools/' '/scripts/' '/\.github/' 'Makefile$' 'mise\.toml$' '\.luacheckrc$' '/\.'; do
     if grep -qE "$bad" <<<"$list"; then echo "unexpected: $(grep -E "$bad" <<<"$list" | head -3)"; fail=1; fi
 done

@@ -1,7 +1,8 @@
--- AutoCultivate: while a herb node's tooltip is up and Cultivation is off cooldown, right-click (shift+right-click when
--- you have Herbalism) casts Cultivation on release. Holding the button still turns the camera. The click is yours; the
+-- AutoCultivate: while a herb node's tooltip is up and Cultivation is off cooldown, the chosen click (default
+-- shift+right-click) casts Cultivation on release. Holding the button still turns the camera. The click is yours; the
 -- addon only rebinds the button, like fishing addons do.
 
+local _, ns = ...
 local SPELL_ID = 20552 -- Cultivation
 local HERBALISM = 182  -- Herbalism skill line
 
@@ -23,6 +24,25 @@ local function configure()
     button:SetAttribute("spell", SPELL_ID)
     configured = true
 end
+
+-- The herbs the settings list, by Herbalism skill. Names are English until the client sends the localized item name;
+-- a herb node carries its herb's name, so the tooltip's first line finds the entry.
+ns.HERBS = {
+    { id = 2447, name = "Peacebloom" }, { id = 765, name = "Silverleaf" }, { id = 2449, name = "Earthroot" },
+    { id = 785, name = "Mageroyal" }, { id = 2450, name = "Briarthorn" }, { id = 3820, name = "Stranglekelp" },
+    { id = 2453, name = "Bruiseweed" }, { id = 3355, name = "Wild Steelbloom" }, { id = 3369, name = "Grave Moss" },
+    { id = 3356, name = "Kingsblood" }, { id = 3357, name = "Liferoot" }, { id = 3818, name = "Fadeleaf" },
+    { id = 3821, name = "Goldthorn" }, { id = 3358, name = "Khadgar's Whisker" }, { id = 3819, name = "Wintersbite" },
+    { id = 4625, name = "Firebloom" }, { id = 8831, name = "Purple Lotus" }, { id = 8836, name = "Arthas' Tears" },
+    { id = 8838, name = "Sungrass" }, { id = 8839, name = "Blindweed" }, { id = 8845, name = "Ghost Mushroom" },
+    { id = 8846, name = "Gromsblood" }, { id = 13464, name = "Golden Sansam" }, { id = 13463, name = "Dreamfoil" },
+    { id = 13465, name = "Mountain Silversage" }, { id = 13466, name = "Plaguebloom" }, { id = 13467, name = "Icecap" },
+    { id = 13468, name = "Black Lotus" },
+}
+local herbByName = {}
+for _, h in ipairs(ns.HERBS) do herbByName[h.name] = h.id end
+
+local db -- AutoCultivateDB: castWith ("shift", "right" or "auto") and off[itemID] = true for unchecked herbs
 
 local function log(...)
     if debug then print("|cff7fd47fAutoCultivate|r", ...) end
@@ -63,12 +83,24 @@ local function tooltipIsHerb()
     return false
 end
 
+-- The herb under the mouse is checked in the settings. A herb not in the list (or an unreadable name) is allowed.
+local function herbAllowed()
+    local text = GameTooltipTextLeft1 and GameTooltipTextLeft1:GetText()
+    if issecretvalue(text) or not text then return true end
+    local id = herbByName[text]
+    return not (id and db.off[id])
+end
+
+local function castKey()
+    if db.castWith == "right" then return "BUTTON2" end
+    if db.castWith == "auto" then return hasHerbalism() and "SHIFT-BUTTON2" or "BUTTON2" end
+    return "SHIFT-BUTTON2"
+end
+
 local function update()
-    if InCombatLockdown() or held then return end
+    if not db or InCombatLockdown() or held then return end
     local key = nil
-    if tooltipIsHerb() and ready() then
-        key = hasHerbalism() and "SHIFT-BUTTON2" or "BUTTON2"
-    end
+    if tooltipIsHerb() and herbAllowed() and ready() then key = castKey() end
     if key == bound then return end
     ClearOverrideBindings(frame)
     if key and not configured then configure() end
@@ -99,7 +131,7 @@ end)
 -- One status line per tooltip show; cleared with the tooltip, so the OnShow and Object hooks don't both add it.
 local annotated = false
 local function annotate()
-    if annotated or not tooltipIsHerb() then return end
+    if not db or annotated or not tooltipIsHerb() or not herbAllowed() then return end
     local left = cooldownLeft()
     if not left then return end
     annotated = true
@@ -123,13 +155,29 @@ TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Object, function(to
     if tooltip == GameTooltip then enter() end
 end)
 
+frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("SPELL_UPDATE_COOLDOWN")
 frame:RegisterEvent("PLAYER_REGEN_DISABLED")
 frame:RegisterEvent("CURSOR_CHANGED")
-frame:SetScript("OnEvent", function(_, event, isDefault)
-    if event == "CURSOR_CHANGED" then
+frame:SetScript("OnEvent", function(_, event, arg1)
+    if event == "ADDON_LOADED" then
+        if arg1 ~= "AutoCultivate" then return end
+        frame:UnregisterEvent("ADDON_LOADED")
+        AutoCultivateDB = AutoCultivateDB or {}
+        db = AutoCultivateDB
+        db.castWith = db.castWith or "shift"
+        db.off = db.off or {}
+        for _, h in ipairs(ns.HERBS) do -- the localized name, once the client has the item
+            local item = Item:CreateFromItemID(h.id)
+            item:ContinueOnItemLoad(function()
+                local name = item:GetItemName()
+                if name and name ~= "" then h.name = name; herbByName[name] = h.id end
+            end)
+        end
+        ns.InitOptions(db)
+    elseif event == "CURSOR_CHANGED" then
         -- Back to the plain pointer: the mouse is off the herb (the gather cursor is gone).
-        if not issecretvalue(isDefault) and isDefault == true then leave() end
+        if not issecretvalue(arg1) and arg1 == true then leave() end -- arg1: isDefault
     elseif event == "PLAYER_REGEN_DISABLED" then
         -- Last moment before lockdown: drop the override so combat right-clicks stay normal.
         if held then held = false; MouselookStop() end
@@ -141,7 +189,11 @@ frame:SetScript("OnEvent", function(_, event, isDefault)
 end)
 
 SLASH_AUTOCULTIVATE1 = "/autocultivate"
-SlashCmdList.AUTOCULTIVATE = function()
+SlashCmdList.AUTOCULTIVATE = function(msg)
+    if msg ~= "debug" then
+        if ns.category then Settings.OpenToCategory(ns.category:GetID()) end
+        return
+    end
     debug = not debug
     print("|cff7fd47fAutoCultivate|r debug", debug and "on" or "off", "| known:", C_SpellBook.IsSpellKnown(SPELL_ID),
         "ready:", ready(), "herbalism:", hasHerbalism(), "bound:", bound or "none")
