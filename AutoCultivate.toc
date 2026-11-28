@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: AutoCultivate
+## Notes: Right-click a herb (shift+right-click with Herbalism) to cast Cultivation while it is off cooldown.
+## Author: zmsl
+## Version: @project-version@
+## X-Website: https://github.com/zmsl/AutoCultivate
+
+AutoCultivate.lua
