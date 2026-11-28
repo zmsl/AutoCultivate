@@ -7,6 +7,7 @@ local HERBALISM = 182  -- Herbalism skill line
 local frame = CreateFrame("Frame")
 local bound -- the key currently overridden, or nil
 local debug = false
+local hovering = false -- the tooltip is live for what is under the mouse (false once it starts fading)
 
 local function log(...)
     if debug then print("|cff7fd47fAutoCultivate|r", ...) end
@@ -31,7 +32,7 @@ end
 
 -- A world tooltip (anchored to UIParent) with a line naming Herbalism: "Herbalism" or "Requires Herbalism (N)".
 local function tooltipIsHerb()
-    if not GameTooltip:IsShown() or GameTooltip:GetOwner() ~= UIParent then return false end
+    if not hovering or not GameTooltip:IsShown() or GameTooltip:GetOwner() ~= UIParent then return false end
     local name = C_TradeSkillUI.GetTradeSkillDisplayName(HERBALISM)
     if not name or name == "" then name = "Herbalism" end -- shortcut: English fallback before trade skill data loads
     for i = 2, GameTooltip:NumLines() do
@@ -55,16 +56,24 @@ local function update()
     log(key and ("bound " .. key) or "cleared")
 end
 
-GameTooltip:HookScript("OnShow", update)
-GameTooltip:HookScript("OnHide", update)
+local function enter() hovering = true; update() end
+local function leave() hovering = false; update() end
+
+GameTooltip:HookScript("OnShow", enter)
+GameTooltip:HookScript("OnHide", leave)
+hooksecurefunc(GameTooltip, "FadeOut", leave) -- the mouse left: the tooltip lingers while fading, the binding must not
 TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Object, function(tooltip)
-    if tooltip == GameTooltip then update() end
+    if tooltip == GameTooltip then enter() end
 end)
 
 frame:RegisterEvent("SPELL_UPDATE_COOLDOWN")
 frame:RegisterEvent("PLAYER_REGEN_DISABLED")
-frame:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_REGEN_DISABLED" then
+frame:RegisterEvent("CURSOR_CHANGED")
+frame:SetScript("OnEvent", function(_, event, isDefault)
+    if event == "CURSOR_CHANGED" then
+        -- Back to the plain pointer: the mouse is off the herb (the gather cursor is gone).
+        if not issecretvalue(isDefault) and isDefault == true then leave() end
+    elseif event == "PLAYER_REGEN_DISABLED" then
         -- Last moment before lockdown: drop the override so combat right-clicks stay normal.
         ClearOverrideBindings(frame)
         bound = nil
