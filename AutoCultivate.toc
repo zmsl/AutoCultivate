@@ -4,6 +4,7 @@
 ## Author: zmsl
 ## Version: @project-version@
 ## X-Website: https://github.com/zmsl/AutoCultivate
+## X-Curse-Project-ID: 1838691
 ## IconTexture: 133938
 ## Category: Professions
 ## Category-deDE: Berufe

@@ -16,7 +16,7 @@ import urllib.request
 import uuid
 
 API = "https://wow.curseforge.com/api"
-PROJECT = 0  # the CurseForge project ID (also ## X-Curse-Project-ID in the TOC); 0 until the project exists
+PROJECT = 1838691  # auto-cultivate (also ## X-Curse-Project-ID in the TOC)
 GAME_VERSION = "1.60.1"
 FOREVER_TYPE = 88568  # CurseForge's game version type for WoW Forever (BigWigs packager release.sh, upload_curseforge)
 
