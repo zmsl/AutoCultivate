@@ -1,5 +1,5 @@
 -- AutoCultivate: while a herb node's tooltip is up and Cultivation is off cooldown, the chosen click (default
--- shift+right-click) casts Cultivation on release. Holding the button still turns the camera. The click is yours; the
+-- right-click) casts Cultivation on release. Holding the button still turns the camera. The click is yours; the
 -- addon only rebinds the button, like fishing addons do.
 
 local _, ns = ...
@@ -92,9 +92,9 @@ local function herbAllowed()
 end
 
 local function castKey()
-    if db.castWith == "right" then return "BUTTON2" end
+    if db.castWith == "shift" then return "SHIFT-BUTTON2" end
     if db.castWith == "auto" then return hasHerbalism() and "SHIFT-BUTTON2" or "BUTTON2" end
-    return "SHIFT-BUTTON2"
+    return "BUTTON2"
 end
 
 local function update()
@@ -165,7 +165,7 @@ frame:SetScript("OnEvent", function(_, event, arg1)
         frame:UnregisterEvent("ADDON_LOADED")
         AutoCultivateDB = AutoCultivateDB or {}
         db = AutoCultivateDB
-        db.castWith = db.castWith or "shift"
+        db.castWith = db.castWith or "right"
         db.off = db.off or {}
         for _, h in ipairs(ns.HERBS) do -- the localized name, once the client has the item
             local item = Item:CreateFromItemID(h.id)

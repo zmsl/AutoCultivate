@@ -69,11 +69,11 @@ function ns.InitOptions(db)
     if not (Settings and Settings.RegisterVerticalLayoutCategory) then return end -- no panel: /autocultivate debug only
     local category = Settings.RegisterVerticalLayoutCategory("AutoCultivate")
     local setting = Settings.RegisterAddOnSetting(category, "AutoCultivate_castWith", "castWith", db,
-        Settings.VarType.String, "Cast Cultivation with", "shift")
+        Settings.VarType.String, "Cast Cultivation with", "right")
     local function options()
         local c = Settings.CreateControlTextContainer()
-        c:Add("shift", "Shift + Right-click")
         c:Add("right", "Right-click")
+        c:Add("shift", "Shift + Right-click")
         c:Add("auto", "Right-click, or Shift + Right-click with Herbalism")
         return c:GetData()
     end
