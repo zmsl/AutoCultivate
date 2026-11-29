@@ -4,7 +4,7 @@ For WoW Forever Tauren: right-click a herb to cast **Cultivation** (spell 20552)
 
 - Right-click a herb casts Cultivation. In Options you can make it shift+right-click instead (so a plain right-click
   still gathers), or the automatic choice (right-click without Herbalism, shift+right-click with it).
-- Options > AddOns > AutoCultivate > Herbs: tick the herbs Cultivation is cast on (all by default), with
+- Options > AddOns > AutoCultivate: tick the herbs Cultivation is cast on (all by default), with
   Select all / Deselect all.
 - Cultivation casts on release of a short click. Holding the button still turns the camera.
 - Herb tooltips show "Cultivation: Ready" or the time left on its cooldown.

@@ -1,4 +1,4 @@
--- AutoCultivate settings: Options > AddOns > AutoCultivate (which click casts) and its Herbs page (which herbs).
+-- AutoCultivate settings: one page under Options > AddOns > AutoCultivate, with which click casts and which herbs.
 
 local _, ns = ...
 
@@ -7,16 +7,44 @@ local COLUMN = 300 -- two columns: the first half of the list on the left, the r
 
 local CAST_TIP = "Which click on a herb casts Cultivation. Any other click on the herb works as usual (gathering it, "
     .. "if you have Herbalism)."
+local CAST_OPTIONS = {
+    { "right", "Right-click" },
+    { "shift", "Shift + Right-click" },
+    { "auto", "Right-click, or Shift + Right-click with Herbalism" },
+}
 
--- The Herbs page: Select all / Deselect all over a scrolling list of [checkbox] [icon] name rows.
-local function herbsPanel(db)
+-- The page: the click dropdown, then Select all / Deselect all over a scrolling list of [checkbox] [icon] name rows.
+local function buildPanel(db)
     local panel = CreateFrame("Frame")
 
     local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Herbs")
+    title:SetText("AutoCultivate")
+
+    local castLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    castLabel:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -20)
+    castLabel:SetText("Cast Cultivation with")
+    local dropdown = CreateFrame("DropdownButton", nil, panel, "WowStyle1DropdownTemplate")
+    dropdown:SetWidth(320)
+    dropdown:SetPoint("LEFT", castLabel, "RIGHT", 16, 0)
+    dropdown:SetupMenu(function(_, root)
+        for _, option in ipairs(CAST_OPTIONS) do
+            root:CreateRadio(option[2], function() return db.castWith == option[1] end,
+                function() db.castWith = option[1] end)
+        end
+    end)
+    dropdown:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(CAST_TIP, 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    dropdown:HookScript("OnLeave", function() GameTooltip:Hide() end)
+
+    local herbsTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    herbsTitle:SetPoint("TOPLEFT", castLabel, "BOTTOMLEFT", 0, -28)
+    herbsTitle:SetText("Herbs")
     local hint = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    hint:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
+    hint:SetPoint("TOPLEFT", herbsTitle, "BOTTOMLEFT", 0, -6)
     hint:SetText("Cultivation is cast only on the checked herbs.")
 
     local all = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
@@ -70,24 +98,16 @@ local function herbsPanel(db)
         for _, herb in ipairs(ns.HERBS) do db.off[herb.id] = true end
         refresh()
     end)
-    panel:SetScript("OnShow", refresh)
+    panel:SetScript("OnShow", function()
+        dropdown:GenerateMenu() -- the selection text follows db.castWith
+        refresh()
+    end)
     return panel
 end
 
 function ns.InitOptions(db)
-    if not (Settings and Settings.RegisterVerticalLayoutCategory) then return end -- no panel: /autocultivate debug only
-    local category = Settings.RegisterVerticalLayoutCategory("AutoCultivate")
-    local setting = Settings.RegisterAddOnSetting(category, "AutoCultivate_castWith", "castWith", db,
-        Settings.VarType.String, "Cast Cultivation with", "right")
-    local function options()
-        local c = Settings.CreateControlTextContainer()
-        c:Add("right", "Right-click")
-        c:Add("shift", "Shift + Right-click")
-        c:Add("auto", "Right-click, or Shift + Right-click with Herbalism")
-        return c:GetData()
-    end
-    Settings.CreateDropdown(category, setting, options, CAST_TIP)
-    Settings.RegisterCanvasLayoutSubcategory(category, herbsPanel(db), "Herbs")
+    if not (Settings and Settings.RegisterCanvasLayoutCategory) then return end -- no panel: /autocultivate debug only
+    local category = Settings.RegisterCanvasLayoutCategory(buildPanel(db), "AutoCultivate")
     Settings.RegisterAddOnCategory(category)
     ns.category = category
 end
