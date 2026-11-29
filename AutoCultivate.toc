@@ -5,6 +5,17 @@
 ## Version: @project-version@
 ## X-Website: https://github.com/zmsl/AutoCultivate
 ## IconTexture: 133938
+## Category: Professions
+## Category-deDE: Berufe
+## Category-esES: Profesiones
+## Category-esMX: Profesiones
+## Category-frFR: Métiers
+## Category-itIT: Professioni
+## Category-koKR: 전문 기술
+## Category-ptBR: Profissões
+## Category-ruRU: Профессии
+## Category-zhCN: 专业
+## Category-zhTW: 專業技能
 ## SavedVariables: AutoCultivateDB
 
 AutoCultivate.lua
