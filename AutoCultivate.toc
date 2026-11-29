@@ -4,6 +4,7 @@
 ## Author: zmsl
 ## Version: @project-version@
 ## X-Website: https://github.com/zmsl/AutoCultivate
+## IconTexture: 133938
 ## SavedVariables: AutoCultivateDB
 
 AutoCultivate.lua

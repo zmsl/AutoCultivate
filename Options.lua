@@ -3,6 +3,7 @@
 local _, ns = ...
 
 local ROW = 28
+local COLUMN = 300 -- two columns: the first half of the list on the left, the rest on the right
 
 local CAST_TIP = "Which click on a herb casts Cultivation. Any other click on the herb works as usual (gathering it, "
     .. "if you have Herbalism)."
@@ -31,15 +32,17 @@ local function herbsPanel(db)
     scroll:SetPoint("TOPLEFT", all, "BOTTOMLEFT", 0, -12)
     scroll:SetPoint("BOTTOMRIGHT", -32, 16)
     local list = CreateFrame("Frame", nil, scroll)
-    list:SetSize(320, #ns.HERBS * ROW)
+    local perColumn = math.ceil(#ns.HERBS / 2)
+    list:SetSize(2 * COLUMN, perColumn * ROW)
     scroll:SetScrollChild(list)
 
     local rows = {}
     for i, herb in ipairs(ns.HERBS) do
         local check = CreateFrame("CheckButton", nil, list, "UICheckButtonTemplate")
         check:SetSize(24, 24)
-        check:SetPoint("TOPLEFT", 0, -(i - 1) * ROW)
-        check:SetHitRectInsets(0, -260, 0, 0) -- the icon and name toggle it too
+        local column, line = math.floor((i - 1) / perColumn), (i - 1) % perColumn
+        check:SetPoint("TOPLEFT", column * COLUMN, -line * ROW)
+        check:SetHitRectInsets(0, -(COLUMN - 40), 0, 0) -- the icon and name toggle it too
         local icon = list:CreateTexture(nil, "ARTWORK")
         icon:SetSize(22, 22)
         icon:SetPoint("LEFT", check, "RIGHT", 4, 0)
@@ -47,6 +50,12 @@ local function herbsPanel(db)
         local label = list:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
         label:SetPoint("LEFT", icon, "RIGHT", 8, 0)
         check:SetScript("OnClick", function(self) db.off[herb.id] = (not self:GetChecked()) or nil end)
+        check:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetItemByID(herb.id)
+            GameTooltip:Show()
+        end)
+        check:SetScript("OnLeave", function() GameTooltip:Hide() end)
         rows[i] = { check = check, label = label, herb = herb }
     end
 
